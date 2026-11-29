@@ -223,7 +223,7 @@ object NamavaliPlayer {
     fun startFrom(context: Context, recorded: List<Triple<Int, String, String>>, names: Set<Int>, typed: String): String? {
         val n = typed.trim().toIntOrNull()
         val first = names.minOrNull() ?: 1
-        val last = names.maxOrNull() ?: 1002
+        val last = names.maxOrNull() ?: 1001
         if (n == null || n !in first..last || n !in names) return "Please enter a name number from $first to ${"%,d".format(last)}."
         val at = recorded.firstOrNull { it.first >= n } ?: return "Name ${"%,d".format(n)} and the names after it are still being recorded."
         play(context, recorded, at.first, all = true, chosen = true)

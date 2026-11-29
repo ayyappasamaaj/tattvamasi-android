@@ -13,14 +13,14 @@
   "Karimala",
   "Pamba",
   "Neelimala",
-  "Sabaripeedam",
+  "Sabari Peedam",
   "Saramkuthi",
   "Pathinettam Padi",
   "Sannidhanam"
  ],
  "name_of_day": {
-  "11": 298,
-  "12": 313
+  "11": 297,
+  "12": 312
  },
  "reflections": {
   "11": {
@@ -33,10 +33,10 @@
  "teasers": {
   "12": "The name of the one who frees you from poison"
  },
- "closing_name": 1002,
+ "closing_name": 1001,
  "data": {
-  "url": "https://ayyappasamaaj.org/interactive/stotrams/dharma-shastha-sahasranamam.json?v=10823.2",
-  "version": "10823.2"
+  "url": "https://ayyappasamaaj.org/interactive/stotrams/dharma-shastha-sahasranamam.json?v=11876.3",
+  "version": "11876.3"
  },
  "languages": [
   {
@@ -44,14 +44,14 @@
    "name": "தமிழ்",
    "english": "Tamil",
    "script": "Taml",
-   "url": "https://ayyappasamaaj.org/interactive/stotrams/dharma-shastha-sahasranamam.ta.json?v=10823.2"
+   "url": "https://ayyappasamaaj.org/interactive/stotrams/dharma-shastha-sahasranamam.ta.json?v=11876.3"
   },
   {
    "code": "ml",
    "name": "മലയാളം",
    "english": "Malayalam",
    "script": "Mlym",
-   "url": "https://ayyappasamaaj.org/interactive/stotrams/dharma-shastha-sahasranamam.ml.json?v=10823.2"
+   "url": "https://ayyappasamaaj.org/interactive/stotrams/dharma-shastha-sahasranamam.ml.json?v=11876.3"
   }
  ],
  "languages_coming": [

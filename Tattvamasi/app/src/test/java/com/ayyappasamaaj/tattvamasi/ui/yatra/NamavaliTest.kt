@@ -12,7 +12,7 @@ class NamavaliTest {
 
     @Test
     fun everyNameHasItsRecordingAsAFullAddress() {
-        assertEquals(1002, data.names.size)
+        assertEquals(1001, data.names.size)
         assertTrue(data.names.values.all { it.au.startsWith("https://ayyappasamaaj.org/media/stotrams/namavali/") })
         assertEquals("https://ayyappasamaaj.org/media/stotrams/namavali/dharma-shastha-sahasranamam/0001.m4a", data.names[1]!!.au)
     }
@@ -20,9 +20,9 @@ class NamavaliTest {
     @Test
     fun thePlayerGoesThroughTheRecordedNamesInOrder() {
         val recorded = recordedNames(Yatra(feed, data))
-        assertEquals((1..1002).toList(), recorded.map { it.first })
+        assertEquals((1..1001).toList(), recorded.map { it.first })
         assertTrue(recorded.first().third.startsWith("Name 1: "))
-        assertEquals(data.names[1002]!!.au, recorded.last().second)
+        assertEquals(data.names[1001]!!.au, recorded.last().second)
     }
 
     @Test
