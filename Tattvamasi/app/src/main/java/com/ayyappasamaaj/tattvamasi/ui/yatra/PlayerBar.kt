@@ -84,7 +84,7 @@ fun PlayerBar(modifier: Modifier = Modifier) {
     val recorded = recordedNames(yatra)
     val n = listen.n ?: return
     val name = yatra?.data?.names?.get(n)
-    val total = yatra?.data?.names?.size ?: 1002
+    val total = yatra?.data?.names?.size ?: 1001
     val at = recorded.indexOfFirst { it.first == n }
     Column(modifier.fillMaxWidth().background(AppColors.card)) {
         HorizontalDivider(color = AppColors.line)
@@ -158,7 +158,7 @@ fun PlayerBar(modifier: Modifier = Modifier) {
         StartFromDialog(
             current = n,
             onGo = { typed ->
-                val names = yatra?.data?.names?.keys ?: (1..1002).toSet()
+                val names = yatra?.data?.names?.keys ?: (1..1001).toSet()
                 val message = NamavaliPlayer.startFrom(context, recorded, names, typed)
                 val bad = message != null && message.startsWith("Please")
                 if (message != null) toast(context, message)

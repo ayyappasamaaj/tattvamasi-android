@@ -22,9 +22,9 @@ class YatraTest {
         assertEquals(10, feed.stages.size)
         assertEquals("Erumeli", feed.stages.first())
         assertEquals("Sannidhanam", feed.stages.last())
-        assertEquals(298, feed.nameOfDay[11])
+        assertEquals(297, feed.nameOfDay[11])
         assertTrue(feed.reflections[12]!!.carry.startsWith("Some poisons"))
-        assertEquals(1002, feed.closingName)
+        assertEquals(1001, feed.closingName)
         assertTrue(feed.data.url.startsWith("https://ayyappasamaaj.org/"))
         assertEquals(listOf("ta", "ml"), feed.languages.map { it.code })
         // Still being reviewed: listed greyed out, never chosen
@@ -41,15 +41,15 @@ class YatraTest {
         assertEquals(39, yatra.verseDays)
         assertEquals(40, yatra.reciteDay)
         assertEquals(41, yatra.finalDay)
-        assertEquals(1002, yatra.totalNames)
+        assertEquals(1001, yatra.totalNames)
         assertEquals(26, yatra.namesPerDay)
         assertEquals(listOf(1, 2, 3, 4), yatra.versesOfDay(1))
         assertEquals(listOf(153, 154, 155), yatra.versesOfDay(39))
         assertEquals(emptyList<Int>(), yatra.versesOfDay(40))
         assertEquals(25, yatra.namesOfDay(1).size)
         // The closing name comes with the last verse
-        assertEquals(listOf(1000, 1001, 1002), yatra.namesOfVerse(155).takeLast(3))
-        assertEquals(listOf(104, 109, 125, 116, 118, 102, 117, 89, 74, 48), (0..9).map { yatra.namesOfStage(it) })
+        assertEquals(listOf(999, 1000, 1001), yatra.namesOfVerse(155).takeLast(3))
+        assertEquals(listOf(104, 109, 124, 116, 118, 102, 117, 89, 74, 48), (0..9).map { yatra.namesOfStage(it) })
         assertEquals("Erumeli", yatra.stageName(1))
         assertEquals("Kaalaketti", yatra.stageName(5))
         assertEquals("Sannidhanam", yatra.stageName(40))
@@ -59,13 +59,13 @@ class YatraTest {
     @Test
     fun nameOfTheDayAndItsQuickCheckMatchTheWebsite() {
         assertEquals(1, yatra.nameOfDay(1)!!.n)
-        assertEquals(298, yatra.nameOfDay(11)!!.n)
+        assertEquals(297, yatra.nameOfDay(11)!!.n)
         val one = yatra.quiz(1)!!
         assertEquals(1, one.correct)
         assertEquals(listOf("He who delights the people", "He who is the Son of Lord Shiva",
             "The overlord of the gods and the Devas"), one.options)
         val twelve = yatra.quiz(12)!!
-        assertEquals(313, twelve.name.n)
+        assertEquals(312, twelve.name.n)
         assertEquals(0, twelve.correct)
         assertEquals(listOf("He who saves us from poison", "He whose mouth blazes like the submarine fire",
             "He who sits majestically like a lion"), twelve.options)
