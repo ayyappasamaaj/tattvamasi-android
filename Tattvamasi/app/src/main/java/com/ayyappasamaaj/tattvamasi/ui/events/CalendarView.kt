@@ -85,7 +85,8 @@ private val dayTitle = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US)
 /**
  * The Calendar, as the website shows it on a phone: a compact month (a dot per item, a line under the days of an
  * event over several days) and the chosen day's items below. An event opens the app's event screen, a house bhajan
- * its page in the app (ui/housebhajan); another date opens its page on the website in the app's browser.
+ * its page in the app (ui/housebhajan); another date opens its page on the website in the app's browser. Under the
+ * day's items, its panchangam (Panchangam.kt).
  */
 @Composable
 fun CalendarView(events: List<AppEvent>, onOpenEvent: (String) -> Unit) {
@@ -94,6 +95,8 @@ fun CalendarView(events: List<AppEvent>, onOpenEvent: (String) -> Unit) {
     val today = calendarToday()
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
+    // The panchangam stays open from one chosen day to the next, once opened
+    var panchangamOpen by rememberSaveable { mutableStateOf(false) }
     val month = YearMonth.parse(monthText)
     val selected = LocalDate.parse(selectedText)
     fun show(to: YearMonth) {
@@ -185,6 +188,9 @@ fun CalendarView(events: List<AppEvent>, onOpenEvent: (String) -> Unit) {
                 }
             }
         }
+
+        // The chosen day's panchangam (Panchangam.kt), when it has one
+        PanchangamCard(selected, panchangamOpen) { panchangamOpen = !panchangamOpen }
 
         // Host a house bhajan: the app's form (ui/housebhajan; sign in first), and a coordinator approves it
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().card()) {
