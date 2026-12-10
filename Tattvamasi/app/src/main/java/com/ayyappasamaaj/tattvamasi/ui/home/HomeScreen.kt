@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -113,6 +114,9 @@ fun HomeScreen(
                         Tile("Sabarimala", "Guide, opening dates, Vratam, Virtual Q", Icons.Outlined.Landscape) {
                             go(Destination.Sabarimala)
                         },
+                        Tile("Media", "Recordings of our live streams and other videos", Icons.Outlined.VideoLibrary) {
+                            AppMenu.open(AppMenu.Page.Media)  // a page over Home, as About (also in the top-right menu)
+                        },
                         Tile("About us", "Who we are, our Board, contact", Icons.Outlined.Info) {
                             AppMenu.open(AppMenu.Page.About)  // a page over Home (the top-right menu's About)
                         },
@@ -191,8 +195,10 @@ private fun Tiles(tiles: List<Tile>) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             tiles.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // A last tile on its own takes the whole row (Donate, after Media made five)
+                    val alone = row.size == 1 && columns > 1
                     row.forEach { tile -> TileCard(tile, Modifier.weight(1f)) }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    if (!alone) repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -44,6 +45,7 @@ import com.ayyappasamaaj.tattvamasi.ui.about.AboutScreen
 import com.ayyappasamaaj.tattvamasi.ui.about.ContactPage
 import com.ayyappasamaaj.tattvamasi.ui.about.ContactPageScreen
 import com.ayyappasamaaj.tattvamasi.ui.account.AccountStore
+import com.ayyappasamaaj.tattvamasi.ui.home.MediaScreen
 import com.ayyappasamaaj.tattvamasi.ui.theme.AppColors
 import com.ayyappasamaaj.tattvamasi.ui.theme.AppearanceCard
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,11 +55,12 @@ import kotlinx.coroutines.flow.update
 /**
  * The top-right menu (the maintainer's call, Nov 25, 2026: About leaves the tab bar for the Festivals tab): My Account
  * (or Sign In), About Ayyappa Samaaj (About Us, Our Board, Contact, which was the About us tab), and Settings
- * (Notifications and Appearance, which were at the foot of About's Contact). Each opens as a page over any tab, as
+ * (Notifications and Appearance, which were at the foot of About's Contact); Media (Dec 9, 2026: the website's
+ * /videos/ page, also Home's Media tile). Each opens as a page over any tab, as
  * My Account does. Home's About us tile opens About too. As the iOS app's AppMenu.swift.
  */
 object AppMenu {
-    enum class Page(val title: String) { About("About Ayyappa Samaaj"), Settings("Settings") }
+    enum class Page(val title: String) { About("About Ayyappa Samaaj"), Media("Media"), Settings("Settings") }
 
     private val _page = MutableStateFlow<Page?>(null)
     val page: StateFlow<Page?> = _page
@@ -96,7 +99,7 @@ fun MenuButton(modifier: Modifier = Modifier) {
         IconButton(onClick = { expanded = true }) {
             Icon(
                 Icons.Outlined.AccountCircle,
-                contentDescription = "Menu: My account, About, Settings",
+                contentDescription = "Menu: My account, About, Media, Settings",
                 tint = Color(0xFF2A2620),  // dark in both modes: the backing stays white
                 modifier = Modifier.background(Color.White.copy(alpha = 0.78f), RoundedCornerShape(50)).padding(4.dp),
             )
@@ -111,6 +114,11 @@ fun MenuButton(modifier: Modifier = Modifier) {
                 text = { Text("About Ayyappa Samaaj") },
                 leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
                 onClick = { expanded = false; AppMenu.open(AppMenu.Page.About) },
+            )
+            DropdownMenuItem(
+                text = { Text("Media") },
+                leadingIcon = { Icon(Icons.Outlined.VideoLibrary, contentDescription = null) },
+                onClick = { expanded = false; AppMenu.open(AppMenu.Page.Media) },
             )
             DropdownMenuItem(
                 text = { Text("Settings") },
@@ -161,6 +169,7 @@ fun AppMenuSheet() {
         }
         when (shown) {
             AppMenu.Page.About -> AboutScreen(part, onPart = AppMenu::showPart, showTitle = false)
+            AppMenu.Page.Media -> MediaScreen()
             AppMenu.Page.Settings -> Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
