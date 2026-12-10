@@ -111,10 +111,10 @@ class OpeningDatesTest {
     @Test
     fun theOpeningDatesCardIsBesideTheGuidesWithTheWebsitesNames() {
         assertEquals(
-            listOf("Traditional Path", "Sabarimala Opening Dates", "Observing the Vratam", "Sabarimala Virtual Q"),
+            listOf("Traditional Path", "Ponnu Pathinettam Padi", "Sabarimala Opening Dates", "Observing the Vratam", "Sabarimala Virtual Q"),
             guides.map { it.title },
         )
-        assertEquals(OPENING_DATES, guides[1].slug)
-        assertEquals("https://ayyappasamaaj.org/sabarimala-opening-dates/", guides[1].url)
+        assertEquals(OPENING_DATES, guides[2].slug)
+        assertEquals("https://ayyappasamaaj.org/sabarimala-opening-dates/", guides[2].url)
     }
 }
