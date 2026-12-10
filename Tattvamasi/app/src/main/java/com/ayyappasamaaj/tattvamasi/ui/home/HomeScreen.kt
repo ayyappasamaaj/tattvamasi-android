@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.ayyappasamaaj.tattvamasi.ui.about.ContactPage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -62,7 +63,7 @@ import com.ayyappasamaaj.tattvamasi.ui.theme.AppColors
 
 /**
  * Home: the Live now card while the Samaaj is streaming (LiveNow.kt), otherwise the website's message bar (SiteMessages.kt), today's slides from the website (HomeSlides.kt), the next event, the Sahasranama Yatra, then the app's
- * sections and Donate. As on the iOS app (HomeView.swift). A slide for an event the app has opens its event screen;
+ * sections and Donate, then the Community Partners' logos (Partners.kt). As on the iOS app (HomeView.swift). A slide for an event the app has opens its event screen;
  * any other opens its page.
  */
 @Composable
@@ -79,6 +80,8 @@ fun HomeScreen(
     val today = websiteToday()
     val messages by SiteMessagesStore.messages.collectAsState()
     LaunchedEffect(Unit) { SiteMessagesStore.refresh() }
+    val partners by PartnersStore.partners.collectAsState()
+    LaunchedEffect(Unit) { PartnersStore.start(context) }
     val shown = slides.filter { it.showingOn(today) }
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -138,6 +141,12 @@ fun HomeScreen(
                             DonateStore.open()
                         },
                     ),
+                )
+                // The website's partner strip (Partners.kt), above the address as on the website's home page
+                PartnersStrip(
+                    partners,
+                    open = { openWebPage(context, it.website) },
+                    seeAll = { AppMenu.openContact(ContactPage.Website("community-partners")) },
                 )
                 AddressFooter()
             }
