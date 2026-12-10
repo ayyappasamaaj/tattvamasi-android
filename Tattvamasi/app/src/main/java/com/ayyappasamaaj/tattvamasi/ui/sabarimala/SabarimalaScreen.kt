@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.Stairs
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
@@ -76,6 +77,8 @@ const val OPENING_DATES = "opening-dates"
 val guides = listOf(
     Guide("traditional-path", "Traditional Path", "The Periya Paatha, the long route Lord Ayyappa took",
         R.drawable.guide_traditional_path, "traditional-path/"),
+    Guide("ponnu-pathinettam-padi", "Ponnu Pathinettam Padi", "The eighteen sacred steps, their devatas and meaning",
+        null, "ponnu-pathinettam-padi/", Icons.Outlined.Stairs),
     Guide(OPENING_DATES, "Sabarimala Opening Dates", "When the temple is open this year, and how busy it gets",
         null, "sabarimala-opening-dates/", Icons.Outlined.EditCalendar),
     Guide("vratam", "Observing the Vratam", "The vow for the pilgrimage: what to do and not do", R.drawable.guide_vratam, "vratam/"),
