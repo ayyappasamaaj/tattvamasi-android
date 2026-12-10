@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
+import android.graphics.Point
 import android.graphics.pdf.PdfRenderer
+import android.graphics.pdf.models.selection.SelectionBoundary
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -18,6 +21,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
@@ -46,6 +50,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -132,6 +137,20 @@ fun PdfPopup(item: ReadingItem, onOpen: (ReadingItem) -> Unit = {}, onClose: () 
     adding?.let { id -> AddToPlaylistDialog(id, version.language, item.text.title) { adding = null } }
     // One panel for a whole playlist: going to its next text doesn't slide the reader in again
     val panel = item.playlist?.let { "playlist:" + it.name } ?: item.text.id
+    // Marking mistakes (PdfMarks.kt): staff who can edit PDFs on the website, for a PDF the website knows by its id
+    LaunchedEffect(account.user) { PdfMarks.refresh() }
+    val canMark by PdfMarks.canMark.collectAsState()
+    val markable = canMark && account.user != null && pdfId != null
+    var marking by remember(panel) { mutableStateOf(false) }
+    var marks by remember(pdfId) { mutableStateOf(emptyList<PdfMark>()) }
+    var draft by remember { mutableStateOf<MarkDraft?>(null) }
+    var shown by remember { mutableStateOf<PdfMark?>(null) }
+    LaunchedEffect(pdfId, markable) { marks = if (markable && pdfId != null) PdfMarks.list(pdfId) else emptyList() }
+    if (markable && pdfId != null) {
+        draft?.let { d -> MarkDialog(pdfId, d, onSaved = { marks = marks + it; draft = null }, onDismiss = { draft = null }) }
+        shown?.let { m -> MarkDetails(m, onClosed = { marks = marks.filter { it.id != m.id }; shown = null }, onDismiss = { shown = null }) }
+    }
+    val layer = if (markable) MarkLayer(marking, marks, onTap = { draft = it }, onRing = { shown = it }) else null
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val height = constraints.maxHeight.toFloat().coerceAtLeast(1f)
@@ -212,7 +231,19 @@ fun PdfPopup(item: ReadingItem, onOpen: (ReadingItem) -> Unit = {}, onClose: () 
                     Box(Modifier.size(width = 40.dp, height = 5.dp).background(AppColors.lineStrong, RoundedCornerShape(3.dp)))
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(pull)) {
-                    PdfPages(version.fileUrl)
+                    PdfPages(version.fileUrl, layer)
+                    if (marking) {
+                        Text(
+                            "Tap the mistake on the page",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = AppColors.card,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 8.dp)
+                                .background(AppColors.clay, RoundedCornerShape(50))
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
             ReaderButtons(
@@ -226,6 +257,8 @@ fun PdfPopup(item: ReadingItem, onOpen: (ReadingItem) -> Unit = {}, onClose: () 
                 },
                 onShare = { share(context, item.text.title, version.pageUrl) },
                 onPlaylist = if (account.user != null && pdfId != null) ({ adding = pdfId }) else null,
+                marking = marking,
+                onMark = if (markable) ({ marking = !marking }) else null,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
             item.playlist?.let { play ->
@@ -269,7 +302,7 @@ private fun PlaylistButtons(play: PlaylistPlay, onOpen: (ReadingItem) -> Unit, m
     }
 }
 
-/** The round buttons at the bottom right, from the top: Playlist (signed in), Save, Share, and the language (its other
+/** The round buttons at the bottom right, from the top: Mark a mistake (staff who can edit PDFs), Playlist (signed in), Save, Share, and the language (its other
  *  languages open to its left; none when the text has one language). */
 @Composable
 private fun ReaderButtons(
@@ -280,10 +313,18 @@ private fun ReaderButtons(
     onSave: () -> Unit,
     onShare: () -> Unit,
     onPlaylist: (() -> Unit)?,
+    marking: Boolean = false,
+    onMark: (() -> Unit)? = null,
     modifier: Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
     Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (onMark != null) {
+            RoundButton(48.dp, if (marking) "Done marking" else "Mark a mistake", Modifier.padding(end = 5.dp),
+                background = if (marking) AppColors.clay else AppColors.card, onClick = { open = false; onMark() }) {
+                Icon(Icons.Outlined.Flag, contentDescription = null, tint = if (marking) AppColors.card else AppColors.clay)
+            }
+        }
         if (onPlaylist != null) {
             RoundButton(48.dp, "Add to a playlist", Modifier.padding(end = 5.dp), onClick = { open = false; onPlaylist() }) {
                 Icon(Icons.AutoMirrored.Outlined.PlaylistAdd, contentDescription = null, tint = AppColors.ink)
@@ -347,7 +388,7 @@ private fun share(context: Context, title: String, url: String) {
 
 /** Downloads (or reuses) the PDF, then shows its pages; a message and Try again if it can't. */
 @Composable
-private fun PdfPages(url: String) {
+private fun PdfPages(url: String, layer: MarkLayer? = null) {
     val context = LocalContext.current
     var attempt by remember(url) { mutableIntStateOf(0) }
     var document by remember(url, attempt) { mutableStateOf<PdfFile?>(null) }
@@ -374,14 +415,14 @@ private fun PdfPages(url: String) {
                 Text("Try again")
             }
         }
-        else -> ZoomablePages(pdf)
+        else -> ZoomablePages(pdf, layer)
     }
 }
 
 /** The pages one under another at the screen's width (up to 720dp on a tablet, centered); two fingers zoom
  *  (1x to 4x), one finger scrolls. */
 @Composable
-private fun ZoomablePages(pdf: PdfFile) {
+private fun ZoomablePages(pdf: PdfFile, layer: MarkLayer?) {
     var zoom by remember(pdf) { mutableFloatStateOf(1f) }
     val density = LocalDensity.current
     BoxWithConstraints(
@@ -415,7 +456,7 @@ private fun ZoomablePages(pdf: PdfFile) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 items(pdf.pageCount) { index ->
-                    PdfPage(pdf, index, widthPx)
+                    PdfPage(pdf, index, widthPx, layer)
                 }
             }
         }
@@ -423,20 +464,54 @@ private fun ZoomablePages(pdf: PdfFile) {
 }
 
 @Composable
-private fun PdfPage(pdf: PdfFile, index: Int, widthPx: Int) {
+private fun PdfPage(pdf: PdfFile, index: Int, widthPx: Int, layer: MarkLayer? = null) {
     var bitmap by remember(pdf, index, widthPx) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(pdf, index, widthPx) { bitmap = pdf.render(index, widthPx) }
     val ratio = pdf.aspectRatio(index)
+    val scope = rememberCoroutineScope()
+    val marking = layer?.marking == true
     Box(
         Modifier
             .width(with(LocalDensity.current) { widthPx.toDp() })
             .aspectRatio(ratio)
             .background(AppColors.card)
-            .semantics { contentDescription = "Page ${index + 1} of ${pdf.pageCount}" },
+            .semantics { contentDescription = "Page ${index + 1} of ${pdf.pageCount}" }
+            .then(
+                if (marking) Modifier.pointerInput(pdf, index) {
+                    // While marking, a tap on the page is the spot: its words and a picture, then the box to say what's wrong
+                    detectTapGestures { at ->
+                        val x = (at.x / size.width).coerceIn(0f, 1f)
+                        val y = (at.y / size.height).coerceIn(0f, 1f)
+                        val shot = bitmap
+                        scope.launch {
+                            val (word, line) = pdf.wordsAt(index, x, y)
+                            val picture = shot?.let { withContext(Dispatchers.Default) { spotPicture(it, x, y) } }
+                            layer?.onTap?.invoke(MarkDraft(index + 1, x, y, word, line, picture))
+                        }
+                    }
+                } else Modifier,
+            ),
     ) {
         bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize()) }
+        // The open marks on this page, as rings; a tap shows one
+        layer?.marks?.filter { it.page == index + 1 }?.forEach { mark ->
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .offset(x = maxWidth * mark.x - 15.dp, y = maxHeight * mark.y - 15.dp)
+                        .size(30.dp)
+                        .border(3.dp, AppColors.clay, CircleShape)
+                        .background(AppColors.clay.copy(alpha = 0.15f), CircleShape)
+                        .clickable(role = Role.Button) { layer.onRing(mark) }
+                        .semantics { contentDescription = "Marked: " + mark.word.ifBlank { mark.note } },
+                )
+            }
+        }
     }
 }
+
+/** What the pages need for marking mistakes: whether a tap marks, the open marks, and what a tap or a ring does. */
+class MarkLayer(val marking: Boolean, val marks: List<PdfMark>, val onTap: (MarkDraft) -> Unit, val onRing: (PdfMark) -> Unit)
 
 /** An open PDF; Android's renderer handles one page at a time, so rendering takes turns. */
 private class PdfFile private constructor(private val renderer: PdfRenderer?) {
@@ -463,6 +538,28 @@ private class PdfFile private constructor(private val renderer: PdfRenderer?) {
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bitmap
                 }
+            }
+        }
+    }
+
+    /** The word at a spot of a page (x and y 0-1) and its line, as the PDF has them: Android 15's text selection (the
+     *  word at a point, and the line across the page there); empty before Android 15 or where the PDF has no text. */
+    suspend fun wordsAt(index: Int, x: Float, y: Float): Pair<String, String> = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return@withContext "" to ""
+        lock.withLock {
+            synchronized(this@PdfFile) {
+                if (closed || renderer == null) return@withLock "" to ""
+                runCatching {
+                    renderer.openPage(index).use { page ->
+                        val px = (x * page.width).roundToInt()
+                        val py = (y * page.height).roundToInt()
+                        fun text(from: Point, to: Point) = page.selectContent(SelectionBoundary(from), SelectionBoundary(to))
+                            ?.selectedTextContents?.joinToString(" ") { it.text }.orEmpty().split(Regex("\\s+")).joinToString(" ").trim()
+                        val word = text(Point(px, py), Point(px, py)).trim { !it.isLetterOrDigit() }
+                        val line = text(Point(0, py), Point(page.width, py))
+                        word.take(200) to line.take(500)
+                    }
+                }.getOrDefault("" to "")
             }
         }
     }
