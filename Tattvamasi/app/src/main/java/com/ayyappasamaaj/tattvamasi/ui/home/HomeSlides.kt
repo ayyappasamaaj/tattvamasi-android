@@ -1,6 +1,8 @@
 package com.ayyappasamaaj.tattvamasi.ui.home
 
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,15 +20,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.gif.AnimatedImageDecoder
+import coil3.request.ImageRequest
 import com.ayyappasamaaj.tattvamasi.ui.theme.AppColors
 import com.ayyappasamaaj.tattvamasi.util.AppLog
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +54,9 @@ import java.time.ZoneId
  * The home page's slides, as on the website: the banners the Samaaj puts up in the website's admin (Pages > Home page
  * slides), from /home/slides/app.json (website: pages/app_slides.py), so they change without an app release. The last
  * copy is kept on the phone, so they show offline; today's slides are chosen here from their first and last days.
+ * An animated banner (website #879) comes with a moving copy, an animated WebP: the slide on screen plays it on Android 9
+ * and later, over its still first frame; other slides, older phones and phones with animations off (Remove animations)
+ * show the still (Dec 14, 2026). As on the iOS app (HomeSlides.swift).
  */
 
 /** A slide; [phone] says whether [image] is a 16:9 phone picture (else it's the 3.6:1 wide banner). */
@@ -60,6 +69,9 @@ data class HomeSlide(
     val link: String,
     val from: LocalDate?,
     val until: LocalDate?,
+    /** [image] moving (an animated WebP), or null for a still picture. */
+    val imageMoving: String? = null,
+    val wideMoving: String? = null,
 ) {
     /** Shown on [day]: from its first day through its last (both in the website's time zone, Pacific). */
     fun showingOn(day: LocalDate): Boolean = (from == null || !from.isAfter(day)) && (until == null || !until.isBefore(day))
@@ -67,6 +79,13 @@ data class HomeSlide(
 
 private fun day(value: Any?): LocalDate? =
     (value as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+private fun https(s: JSONObject, key: String): String? =
+    if (s.isNull(key)) null else s.optString(key).takeIf { it.startsWith("https://") }
+
+/** Whether the phone plays animations: not with Remove animations (animator duration scale 0). */
+private fun animationsOn(context: Context): Boolean =
+    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
 /** The website's /home/slides/app.json, or null if it isn't usable (another version, or not JSON). */
 fun parseSlides(json: String): List<HomeSlide>? = runCatching {
@@ -84,6 +103,8 @@ fun parseSlides(json: String): List<HomeSlide>? = runCatching {
             link = s.optString("link").takeIf { it.startsWith("https://") } ?: "",
             from = day(if (s.isNull("from")) null else s.opt("from")),
             until = day(if (s.isNull("until")) null else s.opt("until")),
+            imageMoving = https(s, "imageMoving"),
+            wideMoving = https(s, "wideMoving"),
         )
     }
 }.getOrNull()
@@ -139,6 +160,9 @@ object SlidesStore {
 fun HomeSlides(slides: List<HomeSlide>, open: (HomeSlide) -> Unit) {
     if (slides.isEmpty()) return
     val pager = rememberPagerState { slides.size }
+    val context = LocalContext.current
+    // Animated WebP needs Android 9 (ImageDecoder); before that, and with animations off, the still
+    val canMove = remember { Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && animationsOn(context) }
     LaunchedEffect(slides.size) {
         if (slides.size < 2) return@LaunchedEffect
         while (true) {
@@ -151,7 +175,10 @@ fun HomeSlides(slides: List<HomeSlide>, open: (HomeSlide) -> Unit) {
             val wide = maxWidth >= 600.dp
             HorizontalPager(state = pager, pageSpacing = 12.dp, modifier = Modifier.fillMaxWidth()) { page ->
                 val slide = slides[page]
-                val url = if (wide || !slide.phone) slide.wide else slide.image
+                val useWide = wide || !slide.phone
+                val url = if (useWide) slide.wide else slide.image
+                val moving = (if (useWide) slide.wideMoving else slide.imageMoving)
+                    ?.takeIf { canMove && page == pager.currentPage }
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -163,6 +190,14 @@ fun HomeSlides(slides: List<HomeSlide>, open: (HomeSlide) -> Unit) {
                 ) {
                     AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize())
+                    // The slide on screen plays its moving copy over the still, once loaded
+                    if (moving != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        val request = remember(moving) {
+                            ImageRequest.Builder(context).data(moving).decoderFactory(AnimatedImageDecoder.Factory()).build()
+                        }
+                        AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize())
+                    }
                 }
             }
         }
