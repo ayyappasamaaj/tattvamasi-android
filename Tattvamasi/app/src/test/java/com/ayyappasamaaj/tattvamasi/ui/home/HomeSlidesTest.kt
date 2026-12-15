@@ -48,6 +48,26 @@ class HomeSlidesTest {
     }
 
     @Test
+    fun animatedSlidesComeWithTheirMovingCopies() {
+        val slides = parseSlides("""
+            {"version": 1, "slides": [
+              {"id": 15, "alt": "Shastha Thirukalyanam", "image": "https://ayyappasamaaj.org/media/slider/15_S.webp", "phone": true,
+               "wide": "https://ayyappasamaaj.org/media/slider/15_M.webp", "link": "", "from": null, "until": null,
+               "imageMoving": "https://ayyappasamaaj.org/media/slider/15_S-moving.webp",
+               "wideMoving": "https://ayyappasamaaj.org/media/slider/15_M-moving.webp"},
+              {"id": 16, "alt": "Still", "image": "https://ayyappasamaaj.org/media/slider/16_S.webp", "phone": true,
+               "imageMoving": "http://example.org/insecure.webp", "wideMoving": null}
+            ]}
+        """.trimIndent())!!
+        assertEquals("https://ayyappasamaaj.org/media/slider/15_S-moving.webp", slides[0].imageMoving)
+        assertEquals("https://ayyappasamaaj.org/media/slider/15_M-moving.webp", slides[0].wideMoving)
+        // https only; null (or none, as from the website before Dec 14) is a still picture
+        assertNull(slides[1].imageMoving)
+        assertNull(slides[1].wideMoving)
+        assertNull(parseSlides(feed)!![0].imageMoving)
+    }
+
+    @Test
     fun anUnusableFeedHasNone() {
         assertNull(parseSlides("""{"version": 2, "slides": []}"""))
         assertNull(parseSlides("not json"))
